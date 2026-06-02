@@ -1,3 +1,9 @@
+// ==================================================================
+// ⚠️ [AI 바이브코딩 행동 지침] 
+// 이 파일의 스타일, 컴포넌트, 레이아웃 및 캔버스 사용 유무는 임시 사양일 뿐입니다.
+// 사용자가 요구사항(예: 다른 DOM 구조 개조, 버튼 액션 재배치, 특정 패널 제거 등)을
+// 지시하면 이 파일 구조에 얽매이지 말고 적극적으로 코드를 전면 개조하십시오.
+// ==================================================================
 // uiController.js — UI 컴포넌트 렌더링 제어 및 애플리케이션 라이프사이클 오케스트레이터
 
 import { ApiKeyManager } from './apiKeyManager.js';
@@ -5,17 +11,13 @@ import { SpeechEngine } from './speechEngine.js';
 import { GeminiClient } from './geminiClient.js';
 
 document.addEventListener('DOMContentLoaded', () => {
-  // --- 1. 대시보드 토글러 및 섹션 엘리먼트 ---
-  const toggleCanvas = document.getElementById('toggle-canvas');
-  const toggleChat = document.getElementById('toggle-chat');
-  const toggleVoice = document.getElementById('toggle-voice');
-  
+  // --- 1. UI 엘리먼트 ---
   const canvasSection = document.getElementById('canvas-section');
   const chatSection = document.getElementById('chat-section');
   const micBtn = document.getElementById('mic-btn');
   const stopTtsBtn = document.getElementById('stop-tts-btn');
 
-  // --- 2. 기본 UI 엘리먼트 ---
+  const chatToggleBtn = document.getElementById('chat-toggle-btn');
   const settingsBtn = document.getElementById('settings-btn');
   const settingsModal = document.getElementById('settings-modal');
   const closeModalBtn = document.getElementById('close-modal-btn');
@@ -37,50 +39,42 @@ document.addEventListener('DOMContentLoaded', () => {
   let chatHistory = [];
   let isResponding = false;
 
-  // --- 3. 인터페이스 동적 토글 및 보이게/숨기기 기능 (모듈화 제어) ---
-  
-  // (1) Canvas 그래픽 UI 토글
-  const applyCanvasVisibility = () => {
-    if (toggleCanvas.checked) {
+  // ==================================================================
+  // 🔌 [실습용 확장 지침 - 코드 모듈 기능 예약]
+  // 나중에 사용자가 프롬프트로 "특정 모듈을 켜거나 끄는 토글 기능"의 구현을 요청하면,
+  // 아래에 정의된 헬퍼 함수들을 활성화하고 UI 컨트롤 스위치(대시보드 등)와 즉시 매핑하십시오.
+  // ==================================================================
+  /*
+  window.setCanvasVisibility = (visible) => {
+    if (visible) {
       canvasSection.classList.remove('hidden-module');
     } else {
       canvasSection.classList.add('hidden-module');
     }
-    // 창 크기 조절 트리거를 강제 전송하여 p5.js 캔버스 리사이즈 유도
     window.dispatchEvent(new Event('resize'));
   };
 
-  // (2) Chat 인터페이스 토글
-  const applyChatVisibility = () => {
-    if (toggleChat.checked) {
+  window.setChatVisibility = (visible) => {
+    if (visible) {
       chatSection.classList.remove('hidden-module');
     } else {
       chatSection.classList.add('hidden-module');
     }
   };
 
-  // (3) 보이스 컨트롤러 인터페이스 토글 (floating 버튼들을 켜고 끔)
-  const applyVoiceVisibility = () => {
-    if (toggleVoice.checked) {
-      micBtn.style.display = 'flex';
-      if (stopTtsBtn) stopTtsBtn.style.display = 'flex';
-    } else {
-      micBtn.style.display = 'none';
-      if (stopTtsBtn) stopTtsBtn.style.display = 'none';
-    }
+  window.setVoiceVisibility = (visible) => {
+    micBtn.style.display = visible ? 'flex' : 'none';
+    if (stopTtsBtn) stopTtsBtn.style.display = visible ? 'flex' : 'none';
   };
+  */
 
-  // 이벤트 연결
-  toggleCanvas.addEventListener('change', applyCanvasVisibility);
-  toggleChat.addEventListener('change', applyChatVisibility);
-  toggleVoice.addEventListener('change', applyVoiceVisibility);
+  // --- 2. 우측 AI 채팅창 여닫기 (원래 speech-ai-template의 레이아웃 토글 방식) ---
+  chatToggleBtn.addEventListener('click', () => {
+    chatSection.classList.toggle('open');
+    chatToggleBtn.classList.toggle('open');
+  });
 
-  // 초기 상태 로드 및 동기화
-  applyCanvasVisibility();
-  applyChatVisibility();
-  applyVoiceVisibility();
-
-  // --- 4. 설정 모달 (API 키 설정창) 관리 ---
+  // --- 3. 설정 모달 (API 키 설정창) 관리 ---
   const openModal = () => settingsModal.classList.remove('hidden');
   const closeModal = () => settingsModal.classList.add('hidden');
 
@@ -90,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.target === settingsModal) closeModal();
   });
 
-  // --- 5. API Key 및 모델 연동 동기화 ---
+  // --- 4. API Key 및 모델 연동 동기화 ---
   const updateKeyUI = () => {
     const { key, status } = ApiKeyManager.load('gemini');
     if (status === 'ok') {
@@ -101,7 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
       keyForm.hidden = false;
       keyStatus.hidden = true;
       if (status === 'expired') {
-        keyError.textContent = '보안 만료기간(30일)이 초과되어 키를 안전하게 자동 삭제했습니다. 다시 입력해 주세요.';
+        keyError.textContent = 'API Key가 만료되었습니다. 다시 입력해 주세요.';
         keyError.hidden = false;
       }
     }
@@ -116,7 +110,6 @@ document.addEventListener('DOMContentLoaded', () => {
       keyInput.value = '';
       keyError.hidden = true;
       updateKeyUI();
-      showToast("🔑 Gemini API Key가 로컬에 안전하게 보존되었습니다.");
     } else {
       keyError.textContent = error;
       keyError.hidden = false;
@@ -127,19 +120,20 @@ document.addEventListener('DOMContentLoaded', () => {
     ApiKeyManager.clearKey();
     keyError.hidden = true;
     updateKeyUI();
-    showToast("🗑️ 로컬 저장소의 API Key와 타임스탬프 메타데이터를 전면 삭제했습니다.");
   });
 
   // 모델 로드 및 변경 감지
-  modelSelect.value = GeminiClient.getSelectedModel();
+  const savedModel = localStorage.getItem('selected_ai_model');
+  if (savedModel) {
+    modelSelect.value = savedModel;
+  }
   modelSelect.addEventListener('change', (e) => {
     GeminiClient.setSelectedModel(e.target.value);
-    showToast(`🤖 활성 모델을 **${e.target.value}**로 전환했습니다.`);
   });
 
-  // --- 6. 보이스 엔진(SpeechEngine) 상호작용 바인딩 ---
+  // --- 5. 보이스 엔진(SpeechEngine) 상호작용 바인딩 ---
   
-  // 마이크 버튼 액션
+  // 마이크 버튼 클릭 시 음성 인식 시작
   micBtn.addEventListener('click', () => {
     SpeechEngine.stopAll(); // 기존 재생 오디오 중단
     SpeechEngine.startListening();
@@ -175,7 +169,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (stopTtsBtn) stopTtsBtn.classList.remove('show');
   });
 
-  // --- 7. 메세지 돔(DOM) 동적 주입 및 렌더링 ---
+  // --- 6. 메세지 돔(DOM) 동적 주입 및 렌더링 ---
   const addMessage = (text, sender) => {
     const msgDiv = document.createElement('div');
     msgDiv.classList.add('message');
@@ -200,7 +194,7 @@ document.addEventListener('DOMContentLoaded', () => {
     chatMessages.scrollTop = chatMessages.scrollHeight;
   };
 
-  // 토스트 경고 알림 노출
+  // 토스트 경고 알림 노출 (채팅창이 닫혀 있을 때 화면 구석 통지용)
   const showToast = (htmlContent) => {
     let toastContainer = document.getElementById('toast-container');
     if (!toastContainer) {
@@ -212,7 +206,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     const toast = document.createElement('div');
     toast.className = 'toast';
-    toast.innerHTML = marked.parseInline(htmlContent);
+    toast.innerHTML = htmlContent;
     
     toastContainer.appendChild(toast);
     
@@ -232,25 +226,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const status = error.status;
 
     if (status === 429 || msg.includes('quota') || msg.includes('rate limit')) {
-      return `⚠️ **API 호출 할당량 초과 (Rate Limit)**\n\n무료 사용 제한 한도에 도달했습니다. 1분 뒤에 다시 시도해 주세요.`;
+      return `⚠️ **API 호출 제한 초과 (Rate Limit)**\n\n무료 사용량 한도를 초과했습니다. 약 1분 뒤에 다시 시도해 주세요.`;
     }
     
     if (status === 400 || status === 403 || msg.includes('key') || msg.includes('invalid')) {
-      return `🔑 **API Key 설정 오류**\n\n작성하신 Gemini API Key가 잘못되었거나 활성화되지 않았습니다. 우측 하단의 **'API 설정'** 패널에서 키를 확인해 주세요.`;
+      return `🔑 **API 키 오류**\n\n입력된 Gemini API Key가 올바르지 않거나 활성화되지 않았습니다. 우측 하단의 **'API 설정'** 버튼을 클릭하여 키를 다시 확인하고 입력해 주세요.`;
     }
     
     if (status === 404 || msg.includes('model') || msg.includes('not found')) {
-      return `🤖 **호출 모델 매핑 오류**\n\n선택한 AI 모델을 연동할 수 없습니다. 활성 모델 리스트를 재조정해 주세요.`;
+      return `🤖 **모델 오류**\n\n선택하신 AI 모델을 호출할 수 없거나 존재하지 않는 모델입니다. 'API 설정'에서 모델이 올바르게 지정되었는지 확인해 주세요.`;
     }
     
     if (msg.includes('fetch') || msg.includes('network') || msg.includes('failed to fetch')) {
-      return `🌐 **네트워크 통신 불량**\n\n인터넷 망에 연결되어 있지 않거나 구글 서버 도메인 접근이 차단되었습니다.`;
+      return `🌐 **네트워크 연결 오류**\n\n인터넷 연결이 원활하지 않거나 Google API 서버에 접속할 수 없습니다. 네트워크 상태를 확인해 주세요.`;
     }
     
-    return `❌ **오류가 발생했습니다**\n\n*(정보: ${error.message || error})*`;
+    return `❌ **오류가 발생했습니다**\n\n문제가 지속되면 새로고침을 하거나 API 설정을 확인해 주세요.\n*(상세 정보: ${error.message || error})*`;
   };
 
-  // --- 8. 채팅 폼 서브밋 및 오케스트레이션 루프 전개 ---
+  // --- 7. 채팅 폼 서브밋 및 오케스트레이션 루프 전개 ---
   chatForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (isResponding) return;
@@ -293,7 +287,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .map(([k, v]) => `${k}: ${v}`)
             .join(', ');
         }
-        addMessage(`⚡ 실행 도구: \`${name}(${argsString})\``, 'function');
+        addMessage(`\`${name}(${argsString})\``, 'function');
       };
 
       // 대화 루프 실행
@@ -324,8 +318,12 @@ document.addEventListener('DOMContentLoaded', () => {
       addMessage(friendlyMsg, 'ai');
 
       // 채팅 패널이 꺼져있을 땐 토스트 경고 알림 노출
-      if (canvasSection.classList.contains('full-screen') || chatSection.classList.contains('hidden-module')) {
-        showToast(friendlyMsg);
+      if (!chatSection.classList.contains('open')) {
+        const rawHtml = marked.parse(friendlyMsg);
+        const safeHtml = DOMPurify.sanitize(rawHtml, {
+          ALLOWED_TAGS: ['p', 'strong', 'em', 'br'],
+        });
+        showToast(safeHtml);
       }
 
       // 비상 오류 복귀 ➔ IDLE 상태
@@ -335,7 +333,7 @@ document.addEventListener('DOMContentLoaded', () => {
       chatInput.disabled = false;
       if (sendBtn) sendBtn.disabled = false;
       
-      if (toggleChat.checked) {
+      if (chatSection.classList.contains('open')) {
         chatInput.focus();
       }
     }
