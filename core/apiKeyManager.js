@@ -15,7 +15,7 @@ const TTL_MS       = 30 * 24 * 60 * 60 * 1000;  // 30일 유효기간 (TTL)
 const INACTIVITY_MS = 30 * 60 * 1000;            // 30분 비활성 타이머
 
 const validators = {
-  gemini:    (k) => /^AIza[0-9A-Za-z\-_]{35}$/.test(k),
+  gemini:    (k) => /^[0-9A-Za-z\-_.]{30,}$/.test(k),
   openai:    (k) => /^sk-[A-Za-z0-9]{20,}$/.test(k),
   anthropic: (k) => /^sk-ant-[A-Za-z0-9\-_]{40,}$/.test(k),
   default:   (k) => k.trim().length >= 10,

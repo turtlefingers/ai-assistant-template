@@ -62,6 +62,23 @@ ai-assistant-template/
 
 ---
 
+## ⚠️ API 모델 관리 및 최신화
+
+Google Gemini API는 주기적으로 새로운 모델(예: `gemini-2.5-flash`, `gemini-3.5-flash` 등)을 출시하고 기존 모델의 지원을 종료(Deprecation)합니다. 모델명이 최신화되거나 사용 종료될 시 아래 두 위치를 확인하여 변경 사항을 반영해 주어야 합니다.
+
+1. **기본 런타임 모델 설정**: [core/geminiClient.js](file:///Users/turtlefingers/work/한국예술종합학교/2026/examples/ai-assistant-template/core/geminiClient.js)의 `DEFAULT_MODEL` 값을 최신 모델명으로 변경해 주십시오. (예: `const DEFAULT_MODEL = 'gemini-3.5-flash';`)
+2. **UI 모델 선택 메뉴 업데이트**: [index.html](file:///Users/turtlefingers/work/한국예술종합학교/2026/examples/ai-assistant-template/index.html) 파일 내 `<select id="model-select">` 내부의 `<option>` 목록을 최신 모델 라인업에 맞게 수정 및 추가해 주십시오.
+   ```html
+   <select id="model-select">
+     <option value="gemini-3.5-flash">gemini-3.5-flash (최신 모델)</option>
+     <!-- 변경된 최신 모델 목록으로 갱신 -->
+   </select>
+   ```
+
+* **모델 정보 확인**: 사용 중인 모델의 지원 종료일이나 신규 모델 출시 소식은 [Google AI Studio 공식 문서](https://ai.google.dev/gemini-api/docs/models/gemini)에서 수시로 확인하여 프로젝트 코드에 주기적으로 반영해 주어야 정상적인 API 호출을 유지할 수 있습니다.
+
+---
+
 ## 🛠️ 4. AI 실습 대표 시나리오 예제
 
 ### 💡 실습 1. 새로운 Function Calling (AI 도구) 추가하기

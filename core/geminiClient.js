@@ -11,7 +11,7 @@ import { ApiKeyManager } from './apiKeyManager.js';
 
 export const GeminiClient = (() => {
   const MODEL_STORAGE_KEY = 'selected_ai_model';
-  const DEFAULT_MODEL = 'gemini-2.5-flash';
+  const DEFAULT_MODEL = 'gemini-3.5-flash';
 
   // 동적 시스템 지침(System Instruction) 캐시
   let _systemInstruction = `
